@@ -7,7 +7,9 @@ Welcome to **CryptoJ**, a hands-on educational project designed to teach fundame
 ## 📚 Learning Goals
 
 By working through this project, you'll learn:
-- **AES (Symmetric Encryption)**: How symmetric ciphers work, GCM mode for authenticated encryption
+- **AES (Modern Symmetric Encryption)**: State-of-the-art symmetric cipher with GCM authenticated encryption
+- **DES & 3DES (Legacy Algorithms)**: Historic encryption standards and why they're deprecated
+- **Blowfish (Fast Cipher)**: Alternative symmetric cipher with variable key sizes
 - **RSA (Asymmetric Encryption)**: Public-key cryptography, key pairs, and secure padding (OAEP)
 - **SHA-256 (Hashing)**: Cryptographic hash functions and their properties
 - **Java Cryptography API**: Using `javax.crypto`, `java.security`, and related packages
@@ -15,6 +17,7 @@ By working through this project, you'll learn:
 - **Testing**: Writing unit and integration tests for cryptographic operations
 - **REST APIs**: Building secure APIs with Spring Boot and proper error handling
 - **Web UI**: Creating interactive demos with vanilla JavaScript and HTML/CSS
+- **Algorithm Comparison**: Understanding trade-offs between speed, security, and compatibility
 
 ---
 
@@ -30,16 +33,37 @@ cryptoJ/
 │   │   │   │   ├── crypto/
 │   │   │   │   │   ├── symmetric/
 │   │   │   │   │   │   ├── SymmetricCipher.java       # Interface
-│   │   │   │   │   │   └── AesUtil.java                # AES/GCM implementation
+│   │   │   │   │   │   ├── AesUtil.java                # AES/GCM (modern, recommended)
+│   │   │   │   │   │   ├── DesUtil.java                # DES (deprecated, 56-bit)
+│   │   │   │   │   │   ├── TripleDesUtil.java          # Triple DES (legacy, 168-bit)
+│   │   │   │   │   │   └── BlowfishUtil.java           # Blowfish (fast, 32-448 bit)
 │   │   │   │   │   ├── asymmetric/
 │   │   │   │   │   │   ├── AsymmetricCipher.java       # Interface
-│   │   │   │   │   │   └── RsaUtil.java                # RSA implementation
+│   │   │   │   │   │   └── RsaUtil.java                # RSA/OAEP (2048-4096 bit)
 │   │   │   │   │   └── hash/
 │   │   │   │   │       ├── Hasher.java                 # Interface
-│   │   │   │   │       └── HashUtil.java               # SHA-256 implementation
+│   │   │   │   │       └── HashUtil.java               # SHA-256
 │   │   │   │   ├── ui/
 │   │   │   │   │   └── cli/
-│   │   │   │   │       └── CliDemo.java                # CLI demo (AES/RSA/Hash)
+│   │   │   │   │       └── CliDemo.java                # CLI demo (all algorithms)
+│   │   │   │   └── web/
+│   │   │   │       ├── WebApplication.java             # Spring Boot entry point
+│   │   │   │       ├── CryptoController.java           # REST API endpoints
+│   │   │   │       └── CryptoExceptionHandler.java     # Global exception handling
+│   │   │   └── resources/
+│   │   │       └── static/
+│   │   │           └── index.html                      # Interactive web UI (5 tabs)
+│   │   └── test/
+│   │       ├── java/cryptoj/
+│   │       │   ├── AesUtilTest.java
+│   │       │   ├── DesUtilTest.java
+│   │       │   ├── TripleDesUtilTest.java
+│   │       │   ├── BlowfishUtilTest.java
+│   │       │   ├── RsaUtilTest.java
+│   │       │   ├── HashUtilTest.java
+│   │       │   └── CryptoControllerTest.java           # Integration tests
+│   │       └── resources/
+```
 │   │   │   │   └── web/
 │   │   │   │       ├── WebApplication.java             # Spring Boot entry point
 │   │   │   │       ├── CryptoController.java           # REST API endpoints
@@ -130,19 +154,25 @@ Also run with `App.java`:
 
 Then open your browser: **http://localhost:8080**
 
-You'll see a modern, responsive single-page app with three tabs:
-- **AES (Symmetric)**: Generate keys, encrypt/decrypt text with real-time results
-- **RSA (Asymmetric)**: Generate keypairs, encrypt/decrypt with OAEP padding
-- **SHA-256**: Hash any input and see the hexadecimal digest
+You'll see a modern, responsive single-page app with **5 tabs**:
+
+| Tab | Algorithm | Description | Key Size | Use Case |
+|-----|-----------|-------------|----------|----------|
+| **AES (Modern)** | AES/GCM | State-of-the-art symmetric encryption with authentication | 128, 192, 256 bits | 🟢 Recommended for all new projects |
+| **DES/3DES (Legacy)** | DES / Triple DES | Historical symmetric ciphers (deprecated but educational) | 56 bits / 168 bits | 🔴 Legacy systems only; DES is broken |
+| **Blowfish** | Blowfish/CBC | Fast symmetric cipher with variable key size | 32-448 bits | 🟡 Good for password hashing; not for large data |
+| **RSA** | RSA/OAEP | Public-key asymmetric encryption with secure padding | 2048-4096 bits | Secure key exchange, digital signatures |
+| **SHA-256** | SHA-256 | Cryptographic hash function (256-bit output) | N/A (one-way) | Integrity checking, password hashing, blockchain |
 
 **Features:**
 - Auto-populate keys and ciphertext between operations
 - Real-time error messages with helpful validation
-- Copy-paste friendly output
+- Copy-paste friendly output (Base64 encoded)
 - Responsive design for desktop/mobile
+- Educational algorithm descriptions on each tab
 
 **How to use:**
-1. Click "Generate Key" to create an AES key (or RSA keypair)
+1. Click "Generate Key" to create a key
 2. Paste the key in the encryption form
 3. Enter plaintext and click "🔒 Encrypt"
 4. The ciphertext auto-fills the decrypt form
@@ -237,7 +267,121 @@ String plaintext = AesUtil.decrypt(key, ciphertext);
 3. Test what happens if you decrypt with wrong key (should throw exception)
 4. Try decrypting a modified ciphertext (GCM will reject it)
 
-### RSA (Asymmetric Encryption)
+### DES (Data Encryption Standard) — Legacy Algorithm
+
+**File:** [app/src/main/java/cryptoj/crypto/symmetric/DesUtil.java](app/src/main/java/cryptoj/crypto/symmetric/DesUtil.java)
+
+**⚠️ WARNING: DES is BROKEN and should NEVER be used for real security. It's included only for educational purposes.**
+
+**Key concepts:**
+- **Block size**: 64 bits (8 bytes)
+- **Key size**: 56 bits (actually 64 bits with parity, but only 56 effective)
+- **Cipher mode**: CBC (Cipher Block Chaining) with PKCS5 padding
+- **Status**: Deprecated since 1998; broken by brute-force in 1997 (56-bit key = 2^56 = 72 quadrillion possibilities)
+
+**Why it failed:**
+- **Small key size**: 56 bits is too small for modern computing (modern CPUs can brute-force in hours)
+- **Weak algorithm**: DES S-boxes have statistical biases
+- **Fixed block size**: 64-bit blocks leak patterns with large files (use 3DES or AES instead)
+
+**Code example:**
+```java
+// Generate DES key (fixed 56-bit effective key)
+SecretKey key = DesUtil.generateKey();
+
+// Encrypt (uses DES/CBC/PKCS5Padding)
+String ciphertext = DesUtil.encrypt(key, "secret");
+
+// Decrypt (extracts IV, decrypts)
+String plaintext = DesUtil.decrypt(key, ciphertext);
+```
+
+### Triple DES (3DES/TDEA) — Legacy but Stronger
+
+**File:** [app/src/main/java/cryptoj/crypto/symmetric/TripleDesUtil.java](app/src/main/java/cryptoj/crypto/symmetric/TripleDesUtil.java)
+
+**Key concepts:**
+- **Block size**: 64 bits (same as DES, vulnerable to collisions)
+- **Key size**: 168 bits (three 56-bit DES keys applied in sequence)
+- **Cipher mode**: CBC (Cipher Block Chaining) with PKCS5 padding
+- **Algorithm**: Encrypt → Decrypt → Encrypt with three keys (EDE = Encrypt-Decrypt-Encrypt)
+- **Security**: Much stronger than DES but slower than AES; ~2^112 effective security
+- **Status**: Still used in legacy financial systems (banking, credit cards); NIST deprecated in 2019
+
+**Why it still exists:**
+- Banking systems require 20+ year backward compatibility
+- Replace with AES when possible, but 3DES still acceptable for non-NIST-critical systems
+- Migration from DES → 3DES → AES is common in organizations
+
+**Code example:**
+```java
+// Generate 3DES key (168 bits = three 56-bit keys)
+SecretKey key = TripleDesUtil.generateKey();
+
+// Encrypt (applies DES three times: E-D-E)
+String ciphertext = TripleDesUtil.encrypt(key, "secret");
+
+// Decrypt (inverse: D-E-D)
+String plaintext = TripleDesUtil.decrypt(key, ciphertext);
+```
+
+### Blowfish — Fast Alternative to DES
+
+**File:** [app/src/main/java/cryptoj/crypto/symmetric/BlowfishUtil.java](app/src/main/java/cryptoj/crypto/symmetric/BlowfishUtil.java)
+
+**Key concepts:**
+- **Block size**: 64 bits (same limitation as DES; not suitable for large files >4GB)
+- **Key size**: Variable 32–448 bits (much more flexible than DES/3DES)
+- **Cipher mode**: CBC with PKCS5 padding
+- **Speed**: Fastest symmetric cipher (optimized for 32-bit processors)
+- **Created**: 1993 by Bruce Schneier; now considered legacy but still used
+- **Status**: Good for password hashing, not recommended for new projects; use AES or ChaCha20
+
+**Advantages over DES:**
+- ✅ Larger key sizes (32-448 bits vs fixed 56-bit)
+- ✅ Much faster (fewer operations per block)
+- ✅ Secure against differential cryptanalysis
+
+**Disadvantages:**
+- ❌ 64-bit block size leaks patterns (don't use for files > 4GB or frequently encrypted data)
+- ❌ Weak key schedule (some weak keys possible; very rare)
+- ❌ Not standardized like AES
+
+**Code example:**
+```java
+// Generate Blowfish key with custom size (32-448 bits, default 256)
+SecretKey key = BlowfishUtil.generateKey(192);  // 192-bit key
+
+// Encrypt (uses Blowfish/CBC/PKCS5Padding)
+String ciphertext = BlowfishUtil.encrypt(key, "secret");
+
+// Decrypt
+String plaintext = BlowfishUtil.decrypt(key, ciphertext);
+
+// Key size validation: 32 ≤ keyBits ≤ 448
+// Invalid sizes throw IllegalArgumentException
+```
+
+**Use cases:**
+- 🟡 Password hashing (bcrypt uses Blowfish internally)
+- 🟡 Small-file encryption (< 100MB)
+- 🟡 Legacy system compatibility
+- ❌ NOT: Large files, modern security-critical applications (use AES)
+
+**Comparison Table: DES vs 3DES vs Blowfish vs AES**
+
+| Feature | DES | 3DES | Blowfish | AES |
+|---------|-----|------|----------|-----|
+| **Key Size** | 56 bits | 168 bits | 32-448 bits | 128, 192, 256 bits |
+| **Block Size** | 64 bits | 64 bits | 64 bits | 128 bits |
+| **Speed** | Slow | Very Slow | Fast | Very Fast |
+| **Security** | Broken ❌ | Acceptable | Legacy | Recommended ✅ |
+| **Hardware Acceleration** | No | No | No | Yes (AES-NI) |
+| **NIST Status** | Deprecated | Deprecated (2019) | Not Standard | Approved |
+
+---
+
+
 
 **File:** [app/src/main/java/cryptoj/crypto/asymmetric/RsaUtil.java](app/src/main/java/cryptoj/crypto/asymmetric/RsaUtil.java)
 
@@ -330,14 +474,21 @@ String hash = HashUtil.sha256("password123");
 ### Run specific test class
 ```bash
 ./gradlew :app:test --tests AesUtilTest
+./gradlew :app:test --tests DesUtilTest
+./gradlew :app:test --tests TripleDesUtilTest
+./gradlew :app:test --tests BlowfishUtilTest
+./gradlew :app:test --tests RsaUtilTest
+./gradlew :app:test --tests HashUtilTest
 ./gradlew :app:test --tests CryptoControllerTest
 ```
 
 ### Test coverage
 Tests include:
-- **Unit tests**: `AesUtilTest`, `RsaUtilTest`, `HashUtilTest`
+- **Unit tests**: `AesUtilTest`, `DesUtilTest`, `TripleDesUtilTest`, `BlowfishUtilTest`, `RsaUtilTest`, `HashUtilTest`
   - Round-trip encryption/decryption
+  - Key size validation
   - Known hash values (e.g., SHA-256("hello"))
+  - Error handling (invalid key sizes, empty inputs)
 - **Integration tests**: `CryptoControllerTest`
   - REST endpoint validation
   - Input validation (empty keys, invalid sizes)

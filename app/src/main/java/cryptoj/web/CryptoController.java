@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 import cryptoj.crypto.asymmetric.RsaUtil;
 import cryptoj.crypto.hash.HashUtil;
 import cryptoj.crypto.symmetric.AesUtil;
+import cryptoj.crypto.symmetric.BlowfishUtil;
+import cryptoj.crypto.symmetric.DesUtil;
+import cryptoj.crypto.symmetric.TripleDesUtil;
 
 @RestController
 @RequestMapping("/api")
@@ -95,5 +98,107 @@ public class CryptoController {
             throw new IllegalArgumentException("Text cannot be empty");
         }
         return Map.of("sha256", HashUtil.sha256(text));
+    }
+
+    // DES endpoints (deprecated, for educational purposes)
+    @PostMapping("/des/generate")
+    public Map<String,String> generateDes() throws Exception {
+        SecretKey key = DesUtil.generateKey();
+        return Map.of("key", DesUtil.keyToBase64(key));
+    }
+
+    @PostMapping("/des/encrypt")
+    public Map<String,String> desEncrypt(@RequestParam String key, @RequestParam String plaintext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (plaintext == null || plaintext.isEmpty()) {
+            throw new IllegalArgumentException("Plaintext cannot be empty");
+        }
+        SecretKey sk = DesUtil.base64ToKey(key);
+        String ct = DesUtil.encrypt(sk, plaintext);
+        return Map.of("ciphertext", ct);
+    }
+
+    @PostMapping("/des/decrypt")
+    public Map<String,String> desDecrypt(@RequestParam String key, @RequestParam String ciphertext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (ciphertext == null || ciphertext.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ciphertext cannot be empty");
+        }
+        SecretKey sk = DesUtil.base64ToKey(key);
+        String pt = DesUtil.decrypt(sk, ciphertext);
+        return Map.of("plaintext", pt);
+    }
+
+    // Triple DES endpoints (deprecated, for educational purposes)
+    @PostMapping("/des3/generate")
+    public Map<String,String> generateDes3() throws Exception {
+        SecretKey key = TripleDesUtil.generateKey();
+        return Map.of("key", TripleDesUtil.keyToBase64(key));
+    }
+
+    @PostMapping("/des3/encrypt")
+    public Map<String,String> des3Encrypt(@RequestParam String key, @RequestParam String plaintext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (plaintext == null || plaintext.isEmpty()) {
+            throw new IllegalArgumentException("Plaintext cannot be empty");
+        }
+        SecretKey sk = TripleDesUtil.base64ToKey(key);
+        String ct = TripleDesUtil.encrypt(sk, plaintext);
+        return Map.of("ciphertext", ct);
+    }
+
+    @PostMapping("/des3/decrypt")
+    public Map<String,String> des3Decrypt(@RequestParam String key, @RequestParam String ciphertext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (ciphertext == null || ciphertext.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ciphertext cannot be empty");
+        }
+        SecretKey sk = TripleDesUtil.base64ToKey(key);
+        String pt = TripleDesUtil.decrypt(sk, ciphertext);
+        return Map.of("plaintext", pt);
+    }
+
+    // Blowfish endpoints
+    @PostMapping("/blowfish/generate")
+    public Map<String,String> generateBlowfish(@RequestParam(defaultValue = "256") int bits) throws Exception {
+        if (bits < 32 || bits > 448) {
+            throw new IllegalArgumentException("Blowfish key size must be between 32 and 448 bits");
+        }
+        SecretKey key = BlowfishUtil.generateKey(bits);
+        return Map.of("key", BlowfishUtil.keyToBase64(key));
+    }
+
+    @PostMapping("/blowfish/encrypt")
+    public Map<String,String> blowfishEncrypt(@RequestParam String key, @RequestParam String plaintext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (plaintext == null || plaintext.isEmpty()) {
+            throw new IllegalArgumentException("Plaintext cannot be empty");
+        }
+        SecretKey sk = BlowfishUtil.base64ToKey(key);
+        String ct = BlowfishUtil.encrypt(sk, plaintext);
+        return Map.of("ciphertext", ct);
+    }
+
+    @PostMapping("/blowfish/decrypt")
+    public Map<String,String> blowfishDecrypt(@RequestParam String key, @RequestParam String ciphertext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (ciphertext == null || ciphertext.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ciphertext cannot be empty");
+        }
+        SecretKey sk = BlowfishUtil.base64ToKey(key);
+        String pt = BlowfishUtil.decrypt(sk, ciphertext);
+        return Map.of("plaintext", pt);
     }
 }

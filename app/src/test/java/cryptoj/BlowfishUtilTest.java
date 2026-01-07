@@ -20,8 +20,9 @@ public class BlowfishUtilTest {
 
     @Test
     void invalidKeySize() {
-        assertThrows(IllegalArgumentException.class, () -> {
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> {
             BlowfishUtil.generateKey(16); // Too small
         });
+        assertEquals("Blowfish key size must be between 32 and 448 bits", thrown.getMessage());
     }
 }

@@ -40,8 +40,13 @@ java {
 }
 
 application {
-    // Define the main class for the application.
+    // For CLI: use cryptoj.App; for web: use cryptoj.web.WebApplication
     mainClass = 'cryptoj.App'
+}
+
+// Configure bootRun to use the Spring Boot web application main class
+tasks.named('bootRun') {
+    mainClass = 'cryptoj.web.WebApplication'
 }
 
 tasks.named('test') {

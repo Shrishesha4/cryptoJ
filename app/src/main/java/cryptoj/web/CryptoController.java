@@ -23,12 +23,21 @@ public class CryptoController {
 
     @PostMapping("/aes/generate")
     public Map<String,String> generateAes(@RequestParam(defaultValue = "128") int bits) throws Exception {
+        if (bits != 128 && bits != 192 && bits != 256) {
+            throw new IllegalArgumentException("AES key size must be 128, 192, or 256 bits");
+        }
         SecretKey key = AesUtil.generateKey(bits);
         return Map.of("key", AesUtil.keyToBase64(key));
     }
 
     @PostMapping("/aes/encrypt")
     public Map<String,String> aesEncrypt(@RequestParam String key, @RequestParam String plaintext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (plaintext == null || plaintext.isEmpty()) {
+            throw new IllegalArgumentException("Plaintext cannot be empty");
+        }
         SecretKey sk = AesUtil.base64ToKey(key);
         String ct = AesUtil.encrypt(sk, plaintext);
         return Map.of("ciphertext", ct);
@@ -36,6 +45,12 @@ public class CryptoController {
 
     @PostMapping("/aes/decrypt")
     public Map<String,String> aesDecrypt(@RequestParam String key, @RequestParam String ciphertext) throws Exception {
+        if (key == null || key.trim().isEmpty()) {
+            throw new IllegalArgumentException("Key cannot be empty");
+        }
+        if (ciphertext == null || ciphertext.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ciphertext cannot be empty");
+        }
         SecretKey sk = AesUtil.base64ToKey(key);
         String pt = AesUtil.decrypt(sk, ciphertext);
         return Map.of("plaintext", pt);
@@ -43,24 +58,42 @@ public class CryptoController {
 
     @PostMapping("/rsa/generate")
     public Map<String,String> generateRsa(@RequestParam(defaultValue = "2048") int bits) throws Exception {
+        if (bits < 2048) {
+            throw new IllegalArgumentException("RSA key size must be at least 2048 bits");
+        }
         var kp = RsaUtil.generate(bits);
         return Map.of("public", RsaUtil.publicKeyToBase64(kp.getPublic()), "private", RsaUtil.privateKeyToBase64(kp.getPrivate()));
     }
 
     @PostMapping("/rsa/encrypt")
     public Map<String,String> rsaEncrypt(@RequestParam String publicKey, @RequestParam String plaintext) throws Exception {
+        if (publicKey == null || publicKey.trim().isEmpty()) {
+            throw new IllegalArgumentException("Public key cannot be empty");
+        }
+        if (plaintext == null || plaintext.isEmpty()) {
+            throw new IllegalArgumentException("Plaintext cannot be empty");
+        }
         var pk = RsaUtil.publicKeyFromBase64(publicKey);
         return Map.of("ciphertext", RsaUtil.encrypt(pk, plaintext));
     }
 
     @PostMapping("/rsa/decrypt")
     public Map<String,String> rsaDecrypt(@RequestParam String privateKey, @RequestParam String ciphertext) throws Exception {
+        if (privateKey == null || privateKey.trim().isEmpty()) {
+            throw new IllegalArgumentException("Private key cannot be empty");
+        }
+        if (ciphertext == null || ciphertext.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ciphertext cannot be empty");
+        }
         var sk = RsaUtil.privateKeyFromBase64(privateKey);
         return Map.of("plaintext", RsaUtil.decrypt(sk, ciphertext));
     }
 
     @PostMapping("/hash")
     public Map<String,String> hash(@RequestParam String text) throws Exception {
+        if (text == null || text.isEmpty()) {
+            throw new IllegalArgumentException("Text cannot be empty");
+        }
         return Map.of("sha256", HashUtil.sha256(text));
     }
 }
